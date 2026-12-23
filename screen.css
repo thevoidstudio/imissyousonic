@@ -3,3 +3,34 @@ body{display:grid;place-items:center;min-height:100dvh;overflow:clip}
 main{width:min(82vw,130dvh,1160px);min-height:0;aspect-ratio:10/7;overflow:visible}
 main .item.fullLoop{top:calc(35cqw - 50dvh)!important;left:calc(50% - 50vw)!important;width:100vw!important;height:100dvh!important}
 @media(max-width:760px){main{width:min(96vw,134dvh)}}
+
+/* Let small displays reflow instead of shrinking the desktop canvas. */
+@media (max-width: 900px), (max-height: 620px) {
+  body:not(:has(.fullLoop)) {overflow:auto;display:flex;flex-direction:column}
+  body:not(:has(.fullLoop)) main {
+    margin:auto; aspect-ratio:auto; width:min(92vw,680px);
+    padding:clamp(22px,5vw,46px) 0;
+    display:grid; gap:18px; align-items:center;
+  }
+  main:not(:has(.fullLoop)) > .item {
+    position:static; width:100%!important; height:auto!important;
+    font-size:16px!important; line-height:1.45; min-width:0;
+  }
+  main:not(:has(.fullLoop)) img {display:block; height:auto}
+  main:has(.Text) {grid-template-columns:1fr 1fr}
+  main .Text {grid-column:1/-1}
+  main:has(.Text) .Text:first-child {font-size:21px!important;line-height:1.25}
+  main:has(.Text) .Image {grid-row:5}
+  main:has(.Text) .Image:last-child {max-width:220px}
+  main:has(.Pulse) {grid-template-columns:1fr 1fr; justify-items:center}
+  main:has(.Pulse) .Image:first-child {grid-column:1/-1; max-width:360px}
+  main:has(.Pulse) .Image:nth-child(2),main:has(.Pulse) .Image:nth-child(3){max-width:162px}
+  main:has(.Pulse) a.Image {grid-column:2;justify-self:end;max-width:50px}
+  main:has(.Puzzle) {justify-items:center}
+  main:has(.Puzzle) .Image {max-width:470px}
+  .Puzzle form {width:min(100%,380px);margin:auto}
+  .Puzzle input,.Puzzle button {padding:11px;min-height:46px;font-size:16px}
+  .Puzzle input {flex:1;min-width:0}
+  .Puzzle output {font-size:14px;min-height:28px;padding-top:6px}
+  aside {position:static}
+}
