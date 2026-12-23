@@ -1,0 +1,2 @@
+document.querySelectorAll('.Reveal button').forEach(b=>b.onclick=()=>{b.hidden=true;b.nextElementSibling.hidden=false})
+document.querySelectorAll('form').forEach(f=>f.onsubmit=e=>{e.preventDefault();if(!f.dataset.answer||!f.dataset.to){f.querySelector('output').textContent='Puzzle not configured';return}if(f.elements.pin.value===f.dataset.answer)location.assign(f.dataset.to);else f.querySelector('output').textContent='Try again'})
