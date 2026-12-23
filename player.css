@@ -1,0 +1,50 @@
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif}main{container-type:inline-size;position:relative;min-height:100dvh;overflow:hidden}.item{position:absolute;display:block;white-space:pre-wrap;line-height:1.3}a{color:inherit}img,.Loop{width:100%;height:100%;object-fit:contain}.Loop{background-size:25cqw auto;animation:scroll 10s linear infinite}.Pulse{animation:pulse 5s infinite}.Float{animation:float 4s infinite}@keyframes pulse{50%{filter:brightness(.18)}}@keyframes float{50%{transform:translateY(-1.3cqw)}}@keyframes scroll{to{background-position:-25cqw 0}}button,input{font:inherit;color:inherit;padding:1cqw;border:1px solid #999;max-width:68%}button,a{cursor:pointer}.Button,.Reveal,form{display:flex;justify-content:center;align-items:center;flex-wrap:wrap}.Button{background:#eee;border-radius:.6cqw}.Reveal button{background:none;border:0}.Puzzle output{width:100%;text-align:center;font-size:max(12px,1.3cqw)}aside{position:fixed;bottom:0;left:0;padding:6px 10px;color:#555;background:white;font:12px Arial}@media(prefers-reduced-motion:reduce){*{animation:none!important}} 
+body{display:grid;place-items:center;min-height:100dvh;overflow:clip}
+main{width:min(82vw,130dvh,1160px);min-height:0;aspect-ratio:10/7;overflow:visible}
+main .item.fullLoop{top:calc(35cqw - 50dvh)!important;left:calc(50% - 50vw)!important;width:100vw!important;height:100dvh!important}
+@media(max-width:760px){main{width:min(96vw,134dvh)}}
+
+/* Let small displays reflow instead of shrinking the desktop canvas. */
+@media (max-width: 900px), (max-height: 620px) {
+  body.stack {overflow:auto;display:flex;flex-direction:column}
+  body.stack main {
+    margin:auto; aspect-ratio:auto; width:min(92vw,680px);
+    padding:clamp(22px,5vw,46px) 0;
+    display:grid; gap:18px; align-items:center;
+  }
+  body.stack main > .item {
+    position:static; width:100%!important; height:auto!important;
+    font-size:16px!important; line-height:1.45; min-width:0;
+  }
+  body.stack main img {display:block; height:auto}
+  main.homepage {grid-template-columns:1fr 1fr}
+  main .Text {grid-column:1/-1}
+  main.homepage .Text:first-child {font-size:21px!important;line-height:1.25}
+  main.homepage .Image:nth-child(5),main.homepage .Image:nth-child(6){grid-row:5}
+  main.homepage .Image:last-child {max-width:220px}
+  main.books {grid-template-columns:1fr 1fr; justify-items:center}
+  main.books .Image:first-child {grid-column:1/-1; max-width:360px}
+  main.books .Image:nth-child(2),main.books .Image:nth-child(3){max-width:162px}
+  main.books .Image.Pulse {grid-column:2;justify-self:end;max-width:50px}
+  main.message {justify-items:center}
+  main.message .Image {max-width:470px}
+  .Puzzle form {width:min(100%,380px);margin:auto}
+  .Puzzle input,.Puzzle button {padding:11px;min-height:46px;font-size:16px}
+  .Puzzle input {flex:1;min-width:0}
+  .Puzzle output {font-size:14px;min-height:28px;padding-top:6px}
+  aside {position:static}
+}
+[hidden]{display:none!important}.item{overflow-wrap:anywhere}.toast{position:fixed;bottom:4vh;left:50%;transform:translateX(-50%);padding:12px 22px;background:#12151d;color:white;font:15px monospace;border:1px solid #888;z-index:50}
+.Choice,.Hold,.Counter,.Inventory,.Timer,.Reset,.Typewriter,.Random,.Visit{display:flex;align-items:center;justify-content:center;gap:.5em}
+.Choice button,.Hold button,.Counter button,.Reveal button,.Reset button{max-width:100%;background:transparent;color:inherit;white-space:pre-wrap}
+button.holding{transform:scale(.95);opacity:.65}audio{width:100%;height:100%;min-height:32px}
+.Terminal{background:#07120e;color:#80ffac!important;font-family:monospace;padding:.5em}.Terminal input,.Terminal button{background:#07120e;border:1px solid #487852}.Terminal output{width:100%}.Puzzle input,.Puzzle button{color:#16181e}
+.Scanlines:after,.Vignette:after,.CRT:after{position:fixed;content:'';inset:0;pointer-events:none;z-index:20;background:repeating-linear-gradient(#0001 0 1px,transparent 1px 4px)}
+.Vignette:after{background:radial-gradient(ellipse,transparent 40%,#000a)}
+.CRT:after{box-shadow:inset 0 0 14vw #0009}.CRT main{text-shadow:1px 0 #0ff9,-1px 0 #f008}
+.Negative main,.Invert{filter:invert(1)}.Grayscale main,.Mono{filter:grayscale(1)}.Mirror{scale:-1 1}.Blur{filter:blur(5px);transition:filter .4s}.Blur:hover,.Blur:focus,.Blur:active{filter:none}.Ghost{animation:ghost 6s infinite}.Drift{animation:drift 6s ease-in-out infinite}.Glitch{animation:glitch 5s steps(1) infinite}
+@keyframes ghost{50%{opacity:.05}}@keyframes drift{50%{transform:translateX(3cqw)}}@keyframes glitch{91%{transform:translate(3px,-1px);text-shadow:3px 0 red}94%{transform:translate(-4px,2px)}97%{transform:none}}
+@media(prefers-reduced-motion:reduce){.item,.item *{animation:none!important}}
+@media(max-width:900px),(max-height:620px){body.stack main:not(.homepage,.books,.message){grid-template-columns:1fr}body.stack main>.Hotspot{position:absolute;width:var(--hot-w)!important;height:var(--hot-h)!important;z-index:3}body.stack .Audio{min-height:48px}}
+
+.Pickup{display:grid;place-items:center;border:1px solid currentColor;border-radius:4px}.Hotspot{background:transparent}.item[role=link]:focus-visible{outline:2px dashed #487eff}.Keyphrase{display:none}
