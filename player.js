@@ -26,8 +26,71 @@ function run(b){
 }
 function action(node,b){if(!b.link&&!b.give&&!b.need)return
  node.tabIndex=0;node.role='link';node.style.cursor='pointer'
- node.onclick=()=>run(b);node.onkeydown=e=>{if(e.target===node&&e.key==='Enter')run(b)}
+ node.onclick=()=>run(b);node.onkeydown=e=>{if(e.target===node&&e.key==='Enter')node.click()}
 }
+const animations={
+ Shake:['none','translateX(-9%)','translateX(7%)','translateX(-5%)','translateX(3%)','none'],
+ Bounce:['none','translateY(-32%)','none','translateY(-14%)','none'],
+ Spin:['rotate(0deg)','rotate(360deg)'],Pop:['scale(1)','scale(1.22)','scale(.96)','scale(1)'],
+ Flip:['perspective(640px) rotateY(0deg)','perspective(640px) rotateY(360deg)'],
+ Swing:['rotate(0deg)','rotate(-13deg)','rotate(10deg)','rotate(-6deg)','rotate(0deg)'],
+ Squash:['none','scale(1.18,.72)','scale(.84,1.17)','none'],Tilt:['none','rotate(22deg)','none'],
+ Jitter:['none','translate(-4%,3%)','translate(3%,-3%)','translate(-3%,1%)','translate(4%,2%)','none']
+}
+function wireMotion(x,b,main){
+ const m=b.motion
+ if(!m||(!m.move&&!m.animation))return
+ let moved=false,busy=false,replaying=false
+ x.style.cursor='pointer'
+ if(!['Reveal'].includes(b.kind)&&!b.link&&!b.give&&!b.need){
+ x.tabIndex=0;x.role='button'
+ x.addEventListener('keydown',e=>{if(e.target===x&&(e.key==='Enter'||e.key===' ')){e.preventDefault();x.click()}})
+ }
+ x.addEventListener('click',async e=>{
+ if(replaying)return
+ e.preventDefault();e.stopImmediatePropagation()
+ if(busy)return
+ busy=true
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const opt={duration:reduced?0:Math.min(5000,Math.max(100,+m.ms||700)),easing:['linear','ease-in','ease-out','ease-in-out'].includes(m.ease)?m.ease:'ease-in-out'}
+ const tasks=[]
+ try{
+ if(m.move){
+ const r=main.getBoundingClientRect(),here=x.getBoundingClientRect()
+ const dx=(m.x||0)/100*r.width+r.left-here.left,dy=(m.y||0)/100*r.width+r.top-here.top
+ const from=getComputedStyle(x).translate==='none'?'0px 0px':getComputedStyle(x).translate
+ const to=moved&&m.travel!=='stay'?'0px 0px':moved?from:dx+'px '+dy+'px'
+ const positions=m.travel==='return'?[from,to,from]:[from,to]
+ const anim=x.animate({translate:positions},opt)
+ x.style.translate=positions.at(-1);moved=m.travel!=='return'&&(!moved||m.travel==='stay')
+ tasks.push(anim.finished)
+ }
+ if(m.animation==='Fade')tasks.push(x.animate({opacity:[b.opacity/100||1,0,b.opacity/100||1]},opt).finished)
+ else if(Array.isArray(animations[m.animation]))tasks.push(x.animate({transform:animations[m.animation]},opt).finished)
+ await Promise.allSettled(tasks)
+ }finally{busy=false}
+ if(!x.isConnected)return
+ replaying=true;try{e.target.click?e.target.click():x.click()}finally{replaying=false}
+ },true)
+}
+let faces
+async function codeFrame(x,b){
+ if(b.mode==='source'){x.append(el('pre','source',b.source||''));return}
+ const frame=el('iframe','custom')
+ frame.title=b.text||'Custom code'
+ frame.setAttribute('sandbox','allow-scripts')
+ frame.referrerPolicy='no-referrer'
+ const family=(b.font||'monospace').replace(/[^a-zA-Z0-9 -]/g,'')
+ let css=''
+ if(b.font){
+ faces??=fetch(new URL('fonts.css',base)).then(r=>r.text()).catch(()=>'')
+ css=(await faces).split('\n').filter(s=>s.startsWith('@font-face{font-family:"'+family+'"')||s.startsWith('@font-face{font-family:"Press Start 2P"')).join('\n')
+ }
+ const policy="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:"
+ frame.srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>'+css+'body{margin:0;font-family:"'+family+'",monospace}button,input{font:inherit}</style>'+(b.source||'')
+ x.append(frame)
+}
+
 function show(slug){
  timers.forEach(clearTimeout);timers=[];document.onkeydown=null
  let p=pageFor(slug)
@@ -42,10 +105,12 @@ function show(slug){
  p.blocks.forEach((b,k)=>{
  const t=b.kind,v=b.text||'',x=el('div','item '+t)
  main.append(x)
- Object.assign(x.style,{left:b.x+'%',top:b.y+'cqw',width:b.w+'%',height:b.h+'cqw',fontSize:b.size+'cqw',color:b.color,opacity:String((b.opacity??100)/100),fontFamily:b.font||'',textAlign:b.align||'',rotate:(b.angle||0)+'deg'})
+ Object.assign(x.style,{left:b.x+'%',top:b.y+'cqw',width:b.w+'%',height:b.h+'cqw',fontSize:b.size+'cqw',color:b.color,opacity:String((b.opacity??100)/100),fontFamily:b.font==='Sonic 1 Title Card'?'"Sonic 1 Title Card","Press Start 2P",monospace':b.font||'',textAlign:b.align||'',rotate:(b.angle||0)+'deg'})
  if(b.when){x.dataset.when=b.when;x.hidden=!keys.includes(b.when)}
  if(b.after){x.style.visibility='hidden';later(()=>x.style.visibility='visible',number(b.after)*1000)}
  if(b.effect&&b.effect!=='Loop'){x.classList.add(b.effect);if(b.speed)x.style.animationDuration=number(b.speed)+'s'}
+ if(t==='Code'){codeFrame(x,b);return}
+ wireMotion(x,b,main)
  if(t==='Image'||t==='Audio'){
  if(!b.src){x.textContent='';return}
  const src=assets[b.src]||b.src||''
