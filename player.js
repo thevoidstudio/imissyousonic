@@ -208,6 +208,11 @@ function minigame(x,b){
 
 let entered=false,started=null
 function cover(config,loading){
+ if(config?.design){
+ if(loading)started=performance.now()
+ renderPage(current,config.design)
+ return
+ }
  const c=config||{},wrap=el('section','cover skin'+(c.style||(loading?'Bar':'Scanlines')))
  wrap.setAttribute('role',loading?'status':'region')
  const font=c.font||'VT323'
@@ -227,8 +232,6 @@ function cover(config,loading){
  if(loading)started=performance.now()
 }
 function show(slug){
- cleanup.splice(0).forEach(fn=>fn())
- timers.forEach(clearTimeout);timers=[];document.onkeydown=null
  const intro=pages[0]?.loading
  current=slug
  if(intro?.enabled&&(!entered||intro.each)){
@@ -252,22 +255,22 @@ async function readStory(r){
  if(!body.startsWith('{"intro":')||body.length>24000000)check=false
  else{
  const end=body.indexOf(',\n')
- if(end>0){check=false;const c=JSON.parse(body.slice(9,end));if(c?.enabled)cover(c,true)}
+ if(end>0){check=false;const c=JSON.parse(body.slice(9,end));if(c?.enabled){assets=c.early||{};current=route();cover(c,true)}}
  }
  }
  }
  return JSON.parse(body+decoder.decode())
 }
-function renderPage(slug){
+function renderPage(slug,design){
 
  cleanup.splice(0).forEach(fn=>fn())
 
  timers.forEach(clearTimeout);timers=[];document.onkeydown=null
- let p=pageFor(slug)
+ let p=design||pageFor(slug)
  if(!p){p=pages[0];slug=''}
  current=slug
  if(p.wip){document.title='Work in progress · IMISSYOUSONIC';cover(p.wipCustom||pages[0].placeholder,false);return}
- visits[slug]=(visits[slug]||0)+1;save()
+ if(!design){visits[slug]=(visits[slug]||0)+1;save()}
  root.replaceChildren();root.style.backgroundColor=p.bg;root.className=(p.wide?'wide ':'')+(p.theme||'')+' '+(p.mobile==='stack'?'stack':'')
  document.title=p.name+' · IMISSYOUSONIC'
  if(preview)parent.postMessage({signalPage:slug},location.origin)
@@ -290,6 +293,20 @@ function renderPage(slug){
  if(['Memory','Tune','Lights','Scratch','Scramble','Sequence'].includes(t)){minigame(x,b);return}
  if(t==='Code'){codeFrame(x,b);return}
  wireMotion(x,b,main)
+ if(t==='Progress'){x.append(el('div','progressLine'));action(x,b);return}
+ if(t==='Spinner'){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('class','spinRing')
+ svg.setAttribute('aria-label',v||'Loading');svg.setAttribute('role','img')
+ svg.style.animationDuration=(b.turn||1.1)+'s';svg.style.animationDirection=b.reverse?'reverse':'normal'
+ const n=Math.max(3,Math.min(24,b.dots||10))
+ for(let i=0;i<n;i++){
+ const dot=document.createElementNS(svg.namespaceURI,'circle')
+ for(const [a,val] of Object.entries({cx:50,cy:11,r:b.dotRadius||6,transform:'rotate('+i*360/n+' 50 50)',fill:'currentColor',opacity:.12+.88*i/(n-1)}))dot.setAttribute(a,String(val))
+ svg.append(dot)
+ }
+ x.append(svg);action(x,b);return
+ }
  if(t==='Image'||t==='Audio'){
  if(!b.src){x.textContent='';return}
  const src=assets[b.src]||b.src||''
@@ -351,20 +368,20 @@ function renderPage(slug){
  })
  if(pageKeys.length){let buffer='';document.onkeydown=e=>{if(e.target.closest('input,textarea')||e.key.length!==1||e.ctrlKey||e.metaKey||e.altKey)return
  buffer=(buffer+e.key).slice(-256);for(const b of pageKeys)if(buffer.endsWith(b.answer)){buffer='';run(b);break}}}
- if(slug==='dontkillyourself')root.append(el('aside','','Fictional ARG puzzle · No messages are sent'))
+ if(!design&&slug==='dontkillyourself')root.append(el('aside','','Fictional ARG puzzle · No messages are sent'))
  window.scrollTo(0,0)
 }
 function route(){return location.hash.startsWith('#/')?location.hash.slice(2):location.pathname.slice(base.pathname.length).replace(/index\.html$/,'').replace(/\/$/,'')}
 if(preview){
  addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent)return
- if(e.data.pages){pages=e.data.pages;show(e.data.slug)}
+ if(e.data.pages){pages=e.data.pages;if(e.data.screen)renderPage(e.data.slug,e.data.screen);else show(e.data.slug)}
  if(e.data.reset)reset()
  if(e.data.back)show(trail.pop()??'')
  })
 }else{
  fetch(new URL('story.json',base),{cache:'no-store'}).then(readStory).then(data=>{
  if(!data.pages?.length)throw Error()
- pages=data.pages;if(data.intro)pages[0].loading=data.intro;assets=data.assets||{};show(route());window.onpopstate=()=>show(route())
+ pages=data.pages;if(data.intro)pages[0].loading=data.intro;assets={...data.assets,...data.intro?.early};show(route());window.onpopstate=()=>show(route())
  }).catch(()=>{if(!root.querySelector('main')){root.style.backgroundColor='#fff';root.textContent='This page could not load. Please refresh.'}})
 }
 })()
