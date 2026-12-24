@@ -87,7 +87,7 @@ async function codeFrame(x,b){
  css=(await faces).split('\n').filter(s=>s.startsWith('@font-face{font-family:"'+family+'"')||s.startsWith('@font-face{font-family:"Press Start 2P"')).join('\n')
  }
  const policy="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:"
- frame.srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>'+css+'body{margin:0;font-family:"'+family+'",monospace}button,input{font:inherit}</style>'+(b.source||'')
+ frame.srcdoc='<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>'+css+'body{margin:0;font-family:"'+family+'","Press Start 2P",monospace}button,input{font:inherit}</style>'+(b.source||'')
  x.append(frame)
 }
 
@@ -105,7 +105,7 @@ function show(slug){
  p.blocks.forEach((b,k)=>{
  const t=b.kind,v=b.text||'',x=el('div','item '+t)
  main.append(x)
- Object.assign(x.style,{left:b.x+'%',top:b.y+'cqw',width:b.w+'%',height:b.h+'cqw',fontSize:b.size+'cqw',color:b.color,opacity:String((b.opacity??100)/100),fontFamily:b.font==='Sonic 1 Title Card'?'"Sonic 1 Title Card","Press Start 2P",monospace':b.font||'',textAlign:b.align||'',rotate:(b.angle||0)+'deg'})
+ Object.assign(x.style,{left:b.x+'%',top:b.y+'cqw',width:b.w+'%',height:b.h+'cqw',fontSize:b.size+'cqw',color:b.color,opacity:String((b.opacity??100)/100),fontFamily:b.font==='Sonic 1 Title Card'?'"Sonic 1 Title Card","Press Start 2P",monospace':b.font==='Press Start 2P'?'"Press Start 2P",monospace':b.font||'',textAlign:b.align||'',rotate:(b.angle||0)+'deg'})
  if(b.when){x.dataset.when=b.when;x.hidden=!keys.includes(b.when)}
  if(b.after){x.style.visibility='hidden';later(()=>x.style.visibility='visible',number(b.after)*1000)}
  if(b.effect&&b.effect!=='Loop'){x.classList.add(b.effect);if(b.speed)x.style.animationDuration=number(b.speed)+'s'}
