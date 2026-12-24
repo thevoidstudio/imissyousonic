@@ -206,13 +206,68 @@ function minigame(x,b){
  }
 }
 
+let entered=false,started=null
+function cover(config,loading){
+ const c=config||{},wrap=el('section','cover skin'+(c.style||(loading?'Bar':'Scanlines')))
+ wrap.setAttribute('role',loading?'status':'region')
+ const font=c.font||'VT323'
+ Object.assign(wrap.style,{backgroundColor:c.bg||'#090e1b',color:c.fg||'#f2f5ff',fontFamily:font==='monospace'?font:JSON.stringify(font)+',monospace'})
+ wrap.style.setProperty('--accent',c.accent||'#9fb6ff')
+ if(/^data:image\/(jpeg|webp|png|gif);base64,/.test(c.art||'')){const img=el('img');img.src=c.art;img.alt='';wrap.append(img)}
+ const title=el('h1','',c.title??(loading?'Loading…':'Work in progress'))
+ title.style.fontSize='min('+(+c.size||48)+'px,12vw)'
+ wrap.append(title,el('p','',c.body??(loading?'':'This page is still under construction.')))
+ if(wrap.classList.contains('skinBar'))wrap.append(el('i'))
+ if(c.style==='Dots')wrap.append(el('span','','● ● ●'))
+ const to=c.to??'/'
+ if(!loading&&to&&path(to)!==current&&pageFor(to)){
+ const button=el('button','',c.button||'Return home');button.onclick=()=>go(to);wrap.append(button)
+ }
+ root.className='coverPage';root.style.backgroundColor=c.bg||'#090e1b';root.replaceChildren(wrap)
+ if(loading)started=performance.now()
+}
 function show(slug){
+ cleanup.splice(0).forEach(fn=>fn())
+ timers.forEach(clearTimeout);timers=[];document.onkeydown=null
+ const intro=pages[0]?.loading
+ current=slug
+ if(intro?.enabled&&(!entered||intro.each)){
+ if(started===null)cover(intro,true)
+ const left=Math.max(0,Math.min(12000,intro.ms??1500)-(performance.now()-started))
+ started=null;entered=true
+ if(left>0){later(()=>renderPage(slug),left);return}
+ }
+ entered=true;renderPage(slug)
+}
+async function readStory(r){
+ if(!r.ok)throw Error()
+ if(!r.body)return r.json()
+ const reader=r.body.getReader(),decoder=new TextDecoder()
+ let body='',check=true
+ while(true){
+ const {done,value}=await reader.read()
+ if(done)break
+ body+=decoder.decode(value,{stream:true})
+ if(check&&body.length>10){
+ if(!body.startsWith('{"intro":')||body.length>24000000)check=false
+ else{
+ const end=body.indexOf(',\n')
+ if(end>0){check=false;const c=JSON.parse(body.slice(9,end));if(c?.enabled)cover(c,true)}
+ }
+ }
+ }
+ return JSON.parse(body+decoder.decode())
+}
+function renderPage(slug){
+
  cleanup.splice(0).forEach(fn=>fn())
 
  timers.forEach(clearTimeout);timers=[];document.onkeydown=null
  let p=pageFor(slug)
  if(!p){p=pages[0];slug=''}
- current=slug;visits[slug]=(visits[slug]||0)+1;save()
+ current=slug
+ if(p.wip){document.title='Work in progress · IMISSYOUSONIC';cover(p.wipCustom||pages[0].placeholder,false);return}
+ visits[slug]=(visits[slug]||0)+1;save()
  root.replaceChildren();root.style.backgroundColor=p.bg;root.className=(p.wide?'wide ':'')+(p.theme||'')+' '+(p.mobile==='stack'?'stack':'')
  document.title=p.name+' · IMISSYOUSONIC'
  if(preview)parent.postMessage({signalPage:slug},location.origin)
@@ -307,9 +362,9 @@ if(preview){
  if(e.data.back)show(trail.pop()??'')
  })
 }else{
- fetch(new URL('story.json',base),{cache:'no-store'}).then(r=>r.json()).then(data=>{
+ fetch(new URL('story.json',base),{cache:'no-store'}).then(readStory).then(data=>{
  if(!data.pages?.length)throw Error()
- pages=data.pages;assets=data.assets||{};show(route());window.onpopstate=()=>show(route())
- }).catch(()=>{if(!root.querySelector('main'))root.textContent='This page could not load. Please refresh.'})
+ pages=data.pages;if(data.intro)pages[0].loading=data.intro;assets=data.assets||{};show(route());window.onpopstate=()=>show(route())
+ }).catch(()=>{if(!root.querySelector('main')){root.style.backgroundColor='#fff';root.textContent='This page could not load. Please refresh.'}})
 }
 })()
