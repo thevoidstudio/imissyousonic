@@ -276,6 +276,44 @@ function renderPage(slug,design){
  if(preview)parent.postMessage({signalPage:slug},location.origin)
  const main=el('main',p.layout||'');root.append(main)
  if(p.note)main.append(document.createComment(' '+p.note.replaceAll('--','—')+' '))
+ if(p.layout==='plushScene'){
+  const video=el('video'),still=el('img'),play=el('button'),note=el('output')
+  Object.assign(root.style,{backgroundColor:'#fcfcfc'})
+  main.style.cssText='width:100vw;height:100dvh;aspect-ratio:auto;overflow:hidden;display:grid;place-items:center'
+  const stage=el('div')
+  stage.style.cssText='position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9'
+  still.src=new URL('plush.png',base).href
+  still.alt=''
+  video.playsInline=true
+  video.preload='auto'
+  video.src=new URL('plush.mp4',base).href
+  video.disablePictureInPicture=true
+  video.setAttribute('aria-hidden','true')
+  for(const v of [still,video])v.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none'
+  video.style.opacity='0'
+  play.type='button'
+  play.setAttribute('aria-label','Play Tails plush animation')
+  play.style.cssText='position:absolute;left:34%;width:31%;top:15%;height:71%;border:0;padding:0;background:transparent;touch-action:manipulation'
+  note.style.cssText='position:absolute;bottom:3%;font:16px Arial;text-align:center'
+  note.setAttribute('aria-live','polite')
+  stage.append(video,still,play);main.append(stage,note)
+  let busy=false
+  function resetPlush(){
+   busy=false;play.removeAttribute('aria-disabled')
+   still.style.opacity='1';video.style.opacity='0';video.pause()
+   if(video.readyState)video.currentTime=0
+  }
+  video.onplaying=()=>{if(busy){video.style.opacity='1';still.style.opacity='0'}}
+  video.onended=resetPlush
+  play.onclick=async()=>{
+   if(busy)return
+   busy=true;play.setAttribute('aria-disabled','true');note.textContent=''
+   try{if(video.error)video.load();await video.play()}
+   catch{resetPlush();note.textContent='Could not play. Tap Tails to retry.'}
+  }
+  cleanup.push(()=>{video.onplaying=video.onended=null;video.pause();video.removeAttribute('src');video.load()})
+  return
+ }
  const pageKeys=[]
  p.blocks.forEach((b,k)=>{
  const t=b.kind,v=b.text||'',x=el('div','item '+t)
@@ -391,6 +429,12 @@ if(preview){
  fetch(new URL('story.json',base),{cache:'no-store'}).then(readStory).then(data=>{
  if(!data.pages?.length)throw Error()
  pages=data.pages
+ const tails=pageFor('/')?.blocks.find(b=>b.kind==='Image'&&b.src==='/art/84cfa.png')
+ if(tails&&!tails.link){
+  tails.link='tails-plush'
+  tails.text ||= 'Tails'
+ }
+ if(!pageFor('tails-plush'))pages.push({name:'Tails',slug:'tails-plush',bg:'#fff',layout:'plushScene',blocks:[]})
  // Keep the show entrance across Signal Studio story-only publishes.
  const entrance=pageFor('/')?.blocks.find(b=>b.kind==='Image'&&b.src==='/art/d372d.png')
  if(entrance&&!entrance.link){
@@ -406,4 +450,5 @@ if(preview){
  }).catch(()=>{if(!root.querySelector('main')){root.style.backgroundColor='#fff';root.textContent='This page could not load. Please refresh.'}})
 }
 })()
+
 
