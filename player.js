@@ -21,7 +21,7 @@ function go(s){
 }
 function run(b){
  if(b.need&&!keys.includes(b.need)){if(b.alt)go(b.alt);else flash(b.locked||'Missing '+b.need);return}
- if(b.give&&!keys.includes(b.give)){keys.push(b.give);save();document.querySelectorAll('.Inventory').forEach(x=>x.textContent=keys.join(' · '));document.querySelectorAll('[data-when]').forEach(x=>{if(keys.includes(x.dataset.when))x.hidden=false});if(!b.link)flash('Found '+b.give)}
+ if(b.give&&!keys.includes(b.give)){keys.push(b.give);save();document.querySelectorAll('.Inventory').forEach(x=>x.textContent=keys.join(' · '));document.querySelectorAll('[data-when]').forEach(x=>{if(keys.includes(x.dataset.when))x.hidden=false});if(!b.link&&b.give!=='show-access')flash('Found '+b.give)}
  if(b.link)go(b.link)
 }
 function action(node,b){if(!b.link&&!b.give&&!b.need)return
@@ -293,6 +293,10 @@ function renderPage(slug,design){
  if(['Memory','Tune','Lights','Scratch','Scramble','Sequence'].includes(t)){minigame(x,b);return}
  if(t==='Code'){codeFrame(x,b);return}
  wireMotion(x,b,main)
+ if(p.layout==='showGate'&&t==='Puzzle'){
+  x.style.fontSize='clamp(17px,2cqw,24px)'
+  x.style.fontFamily='Georgia, serif'
+ }
  if(t==='Progress'){x.append(el('div','progressLine'));action(x,b);return}
  if(t==='Spinner'){
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
@@ -338,6 +342,11 @@ function renderPage(slug,design){
  if(!b.answer||(!b.link&&!b.give)){out.textContent='Puzzle not configured';return}
  if(b.answer.split('|').some(s=>norm(s)===a&&a)){out.textContent=b.success||'Unlocked';run(b)}
  else{out.textContent=(b.fail||'Try again')+(b.hint&&tries>=(b.attempts||3)?' · '+b.hint:'');inp.select()}}
+ if(p.layout==='showGate'){
+  f.style.gap='8px';out.style.fontSize='17px';out.setAttribute('aria-live','polite')
+  inp.style.padding=btn.style.padding='10px';inp.style.minWidth='0'
+  btn.style.background='#23518a';btn.style.color='white'
+ }
  f.append(inp,btn,out);x.append(f);return}
  if(t==='Choice'){
  for(const [label,link] of [[v,b.link],[b.other||'Go back',b.alt]]){const c=el('button','',label);c.onclick=()=>run({...b,link,alt:''});x.append(c)}return}
@@ -381,7 +390,20 @@ if(preview){
 }else{
  fetch(new URL('story.json',base),{cache:'no-store'}).then(readStory).then(data=>{
  if(!data.pages?.length)throw Error()
- pages=data.pages;if(data.intro)pages[0].loading=data.intro;assets={...data.assets,...data.intro?.early};show(route());window.onpopstate=()=>show(route())
+ pages=data.pages
+ // Keep the show entrance across Signal Studio story-only publishes.
+ const entrance=pageFor('/')?.blocks.find(b=>b.kind==='Image'&&b.src==='/art/d372d.png')
+ if(entrance&&!entrance.link){
+  entrance.link='the-show'
+  entrance.text ||= 'the show!'
+  if(!pageFor('the-show'))pages.push({slug:'the-show',name:'the show!',bg:'#ffffff',mobile:'stack',layout:'showGate',blocks:[
+   {kind:'Image',text:'the show!',src:entrance.src,x:25,y:12,w:50,h:16,size:2},
+   {kind:'Puzzle',text:'Enter password',mask:true,answer:'DESTROY HIM',link:'',give:'show-access',success:'Access granted',fail:'Try again',x:15,y:32,w:70,h:12,size:2,color:'#173a66'},
+   {kind:'Text',text:'Return home',link:'/',align:'center',x:30,y:48,w:40,h:5,size:1.6,color:'#275886'}
+  ]})
+ }
+ if(data.intro)pages[0].loading=data.intro;assets={...data.assets,...data.intro?.early};show(route());window.onpopstate=()=>show(route())
  }).catch(()=>{if(!root.querySelector('main')){root.style.backgroundColor='#fff';root.textContent='This page could not load. Please refresh.'}})
 }
 })()
+
